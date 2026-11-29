@@ -177,6 +177,41 @@ class StartupTests(unittest.TestCase):
         for failure in ('probe','gap','deadline'):
             result,events=self.fixture(failure);self.assertFalse(result['passed']);self.assertEqual(len(result['pairs']),1);self.assertIn('functional_error',result['pairs'][0])
 
+    def test_actual_archive_build_commands_identity_and_failures(self):
+        for failure in (None,'members','member_bytes','archive_exit','archive_timeout'):
+            with self.subTest(failure=failure),tempfile.TemporaryDirectory() as temp:
+                root=Path(temp);directory=root/'startup-source';directory.mkdir();calls=[]
+                tool=root/'ar';tool.write_bytes(b'archive tool');rust=root/'rustc';rust.write_bytes(b'rust')
+                obj=b'\x7fELF\x00\xff\x80native object';library=b'!<arch>\nprivate fixture'
+                def run(command,**kwargs):
+                    calls.append(command);self.assertNotIn('text',kwargs);self.assertEqual(kwargs['timeout'],45)
+                    out=b''
+                    if '-c' in command:(root/'startup_marks.o').write_bytes(obj)
+                    if 'rcsD' in command:
+                        if failure=='archive_timeout':raise build.subprocess.TimeoutExpired(command,45,output=b'partial')
+                        (root/'libstartup_marks.a').write_bytes(library)
+                    if len(command)>1 and command[1]=='t':out=b'wrong.o\n' if failure=='members' else b'startup_marks.o\n'
+                    if len(command)>1 and command[1]=='p':out=b'wrong' if failure=='member_bytes' else obj
+                    return SimpleNamespace(returncode=1 if failure=='archive_exit' and 'rcsD' in command else 0,stdout=out,stderr=b'')
+                previous=SimpleNamespace(sha=lambda path:hashlib.sha256(Path(path).read_bytes()).hexdigest())
+                with patch.object(build.shutil,'which',side_effect=lambda name,path:str(tool) if name=='ar' else '/fixture/cc'),patch.object(build.subprocess,'run',side_effect=run):
+                    if failure:
+                        with self.assertRaises(RuntimeError):build.compile_diagnostic(root,directory,rust,{'PATH':'/sanitized'},previous)
+                    else:
+                        records,identity=build.compile_diagnostic(root,directory,rust,{'PATH':'/sanitized'},previous)
+                        rust_command=next(command for command in calls if command[0]==str(rust))
+                        self.assertEqual(rust_command,[str(rust),'--edition=2021','-C','opt-level=3','-C','debug-assertions=no',str(directory/'main.rs'),'-o',str(root/'startup-fasta'),'-L','native='+str(root),'-l','static=startup_marks'])
+                        self.assertFalse(any('link-arg=' in item for command in calls for item in command))
+                        self.assertEqual(calls[1][1:-1],['-O2','-std=c11','-Wall','-Wextra','-Werror','-c',str(root/'startup_marks.c'),'-o'])
+                        self.assertEqual(calls[3],[str(tool),'rcsD',str(root/'libstartup_marks.a'),str(root/'startup_marks.o')])
+                        self.assertEqual(identity['archive_sha256'],hashlib.sha256(library).hexdigest())
+                        self.assertEqual(identity['member_sha256'],hashlib.sha256(obj).hexdigest())
+                        self.assertEqual(identity['tool_sha256'],previous.sha(tool))
+                        self.assertEqual(records[5]['stdout_size'],len(obj));self.assertNotIn('stdout',records[5])
+                retained=json.loads((root/'startup-build.json').read_text());self.assertTrue(retained)
+                if failure:self.assertFalse(any(command[0]==str(rust) for command in calls))
+        source=(HERE/'startup_build.py').read_text();self.assertIn("'libstartup_marks.a','startup-fasta'",source);self.assertIn('startup_archive=archive_identity',source)
+
     def test_production_identity_and_unchanged_main_builder_layout(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);path=root/'optimize-linux-accounting.py';path.write_text('# fixed\n');digest=controls.sha(path);bindings={str(i):'0'*64 for i in range(55)}

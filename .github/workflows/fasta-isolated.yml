@@ -28,7 +28,7 @@ jobs:
         run: rustup toolchain install 1.99.1 --profile minimal
       - name: Settle disposable Linux VM after toolchain installation
         run: sleep 90
-      - name: Qualify unchanged production and separate marked-Rust startup series, then benchmark once
+      - name: Qualify unchanged production and separate archive-linked marked-Rust startup series, then benchmark once
         run: python3 benchmarks/fasta/run_startup.py --destination "$RUNNER_TEMP/fasta-evidence"
       - name: Preserve complete evidence even on failure
         if: always()
