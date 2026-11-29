@@ -1,0 +1,2 @@
+# The documented demo commands pin the raw SHA-256 of each fixture contract.
+/fixtures/contracts/*.json text eol=lf

@@ -169,10 +169,11 @@ def manifest_inventory(path):
             name = repo["repository"]
             owner, separator, slug = name.partition("/")
             require(separator and nonempty_string(owner) and nonempty_string(slug) and "/" not in slug, "repository must be owner/name")
-            if name in seen_repositories:
+            identity = name.casefold()
+            if identity in seen_repositories:
                 problems.append(f"duplicate repository: {name}")
                 continue
-            seen_repositories.add(name)
+            seen_repositories.add(identity)
             if not scope["include_affiliated"] and owner.casefold() != scope["identity"].casefold():
                 problems.append(f"{name}: repository is outside the declared owner scope")
                 repositories.append({
@@ -414,6 +415,9 @@ def measure(argv, cwd, environment, deadline, *, capture_version=False, record_e
         if capture_version:
             with stdout.open("rb") as stream:
                 observed["version_output"] = stream.read(2048).decode("utf-8", "replace").strip()
+            if not observed["version_output"]:
+                with stderr.open("rb") as stream:
+                    observed["version_output"] = stream.read(2048).decode("utf-8", "replace").strip()
         return observed
 
 

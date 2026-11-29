@@ -65,6 +65,23 @@ class GateTests(unittest.TestCase):
 
 
 class InventoryTests(unittest.TestCase):
+    def test_case_variants_across_pages_count_as_one_repository(self):
+        fixture = PACKAGE / "fixtures" / "inventory.json"
+        data = json.loads(fixture.read_text())
+        first = data["pages"][0]
+        for repo in first["repositories"]:
+            repo["local_path"] = str(fixture.parent / repo["local_path"])
+        first["next_cursor"] = "page-two"
+        duplicate = dict(first["repositories"][0], repository="LOCAL-FIXTURE/Markdown")
+        data["pages"].append({"status": "ok", "cursor": "page-two", "repositories": [duplicate]})
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "manifest.json"
+            path.write_text(json.dumps(data))
+            result = optimize.manifest_inventory(path)
+        self.assertEqual(result["coverage"], "incomplete")
+        self.assertEqual(len(result["repositories"]), 2)
+        self.assertIn("duplicate repository: LOCAL-FIXTURE/Markdown", result["issues"])
+
     def test_fixture_contents(self):
         result = optimize.manifest_inventory(PACKAGE / "fixtures" / "inventory.json")
         self.assertEqual(result["coverage"], "complete")
@@ -330,6 +347,19 @@ class LocalRunnerTests(unittest.TestCase):
         self.assertEqual([entry["status"] for entry in recovered_state["cache_probes"]], ["interrupted", "matched"])
         self.assertEqual(recovered_state["attempts"], failed_state["attempts"])
         self.assertEqual(evaluation.read_bytes(), original_evaluation)
+
+    def test_stderr_only_toolchain_version_is_admissible_evidence(self):
+        self.config["versions"]["rust"] = [
+            sys.executable, "-c", "import sys; print('tool version 1.2.3', file=sys.stderr)",
+        ]
+        self.assertEqual(self.cli("baseline")["status"], "passed")
+        result = self.cli("evaluate")
+        report = json.loads(Path(result["report_json"]).read_text())
+        rust = report["versions"]["rust"]
+        self.assertEqual(rust["version_output"], "tool version 1.2.3")
+        self.assertEqual(rust["stdout"]["size"], 0)
+        self.assertGreater(rust["stderr"]["size"], 0)
+        self.assertTrue(self.cli("evaluate")["reused_evaluation"])
 
     def test_changed_toolchain_version_refuses_cached_measurements(self):
         tool_version = self.root / "version.txt"
