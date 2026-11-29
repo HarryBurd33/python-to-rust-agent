@@ -22,3 +22,9 @@ See [the README](README.md) to reproduce the fixtures. Measurements describe the
 | `tests/test_optimize.py` | `9db62352564fd894cac33b4f75597b4028fc06032bbd41779a15e58dc3b70dd3` |
 | `fixtures/contracts/standard.json` | `9d93c5c316346d205d48c9d3b189806c9f9f9aca3cdb2c31c0f7e19a8d44775b` |
 | `fixtures/contracts/changed.json` | `cbc14272540869a34293f8e5ea1bba997892cd30ca40463f120036a167856bf6` |
+
+## Current package verification
+
+The table above records the original validation evidence. The [toolbox index](toolbox/index.json) binds the current evaluator and test suite to their source hashes.
+
+The current package passed all 15 tests with Python 3.15 on macOS. The three documented demos ran with Rust 1.99.1. Both correct candidates remained inconclusive under the existing Darwin memory limit. The deliberately wrong candidate failed correctness.

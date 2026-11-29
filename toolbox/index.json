@@ -3,6 +3,29 @@
   "project_id": "python-to-rust-agent",
   "resources": [
     {
+      "id": "gitattributes",
+      "purpose": "Keep the fixed demo contract hashes stable across Git checkouts",
+      "kind": "configuration",
+      "location": ".gitattributes",
+      "version": "e5ecf0c2dbb83f5ab187ce99828aeb2feb109451656fb177f5f84162fedcf3fc",
+      "input_contract": "Git checkout of this repository",
+      "output_contract": "Canonical LF newlines for the two pinned JSON demo contracts",
+      "dependencies": [],
+      "status": "validated",
+      "validation": {
+        "method": "Verified the exact pinned demo fixture contract hashes.",
+        "evidence": [
+          "README.md",
+          "VALIDATION.md"
+        ]
+      },
+      "used_by": [
+        "check-09"
+      ],
+      "replaces": null,
+      "reuse_decision": "Indexed the existing Git attribute that protects the fixed contract bytes."
+    },
+    {
       "id": "gitignore",
       "purpose": "Excludes generated run data and caches from version control by default",
       "kind": "configuration",
@@ -130,13 +153,13 @@
       "purpose": "Sanitized local test and fixture validation summary",
       "kind": "evidence",
       "location": "VALIDATION.md",
-      "version": "7686c263710d19b7cc559007d049811d6d96043dde2c39550c79404f49635bcc",
+      "version": "cd027ac84f54eede26e6d323f62adee0c45c7eba745b3d2da9f3c652ecc0aaf8",
       "input_contract": "Passive file. No callable interface.",
       "output_contract": "Sanitized local test and fixture validation summary",
       "dependencies": [],
       "status": "validated",
       "validation": {
-        "method": "Cross-checked final test, fixture and independent-review observations before export.",
+        "method": "Original validation observations retained; current suite and demo results recorded separately.",
         "evidence": [
           "scripts/optimize.py",
           "tests/test_optimize.py"
@@ -449,7 +472,7 @@
       "purpose": "Deterministic inventory, snapshots, parity, benchmark, resume and attestation gates",
       "kind": "script",
       "location": "scripts/optimize.py",
-      "version": "c9c049ee96b2d0613c4cdc44db100e7e3c1d44a9be160f4831f97764d0410cc2",
+      "version": "77e76cd1856fc873dae3eec157e214f32d8690038786af02e8aa147167846d61",
       "input_contract": "Typed CLI/config contracts in toolbox/contracts.md",
       "output_contract": "JSON receipts, durable run state and JSON/Markdown result",
       "dependencies": [
@@ -457,7 +480,7 @@
       ],
       "status": "validated",
       "validation": {
-        "method": "Byte-identical to the source package; fixture and test outcomes are summarized in VALIDATION.md.",
+        "method": "Current source hash and local verification. The original test and benchmark record is retained separately in VALIDATION.md.",
         "evidence": [
           "VALIDATION.md"
         ],
@@ -465,7 +488,7 @@
           {
             "role": "source",
             "location": "scripts/optimize.py",
-            "sha256": "c9c049ee96b2d0613c4cdc44db100e7e3c1d44a9be160f4831f97764d0410cc2"
+            "sha256": "77e76cd1856fc873dae3eec157e214f32d8690038786af02e8aa147167846d61"
           }
         ]
       },
@@ -478,14 +501,14 @@
         "check-07"
       ],
       "replaces": null,
-      "reuse_decision": "Copied the indexed source asset byte for byte."
+      "reuse_decision": "Updated the existing indexed resource and checked its current bytes."
     },
     {
       "id": "tests-test-optimize-py",
       "purpose": "Regression suite for gates, scope, freshness and uncertainty recovery",
       "kind": "script",
       "location": "tests/test_optimize.py",
-      "version": "9db62352564fd894cac33b4f75597b4028fc06032bbd41779a15e58dc3b70dd3",
+      "version": "33dae863e24c9168e7379841fb960fc3203421aba0cfd93f1b1c6dbf5175fda9",
       "input_contract": "Python unittest invocation from README; isolated local fixtures",
       "output_contract": "Test result and exit status",
       "dependencies": [
@@ -493,7 +516,7 @@
       ],
       "status": "validated",
       "validation": {
-        "method": "Byte-identical to the source package; fixture and test outcomes are summarized in VALIDATION.md.",
+        "method": "Current source hash and local verification. The original test and benchmark record is retained separately in VALIDATION.md.",
         "evidence": [
           "VALIDATION.md"
         ],
@@ -501,7 +524,7 @@
           {
             "role": "source",
             "location": "tests/test_optimize.py",
-            "sha256": "9db62352564fd894cac33b4f75597b4028fc06032bbd41779a15e58dc3b70dd3"
+            "sha256": "33dae863e24c9168e7379841fb960fc3203421aba0cfd93f1b1c6dbf5175fda9"
           }
         ]
       },
@@ -510,7 +533,7 @@
         "check-09"
       ],
       "replaces": null,
-      "reuse_decision": "Copied the indexed source asset byte for byte."
+      "reuse_decision": "Updated the existing indexed resource and checked its current bytes."
     },
     {
       "id": "toolbox-contracts-md",
