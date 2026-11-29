@@ -415,6 +415,9 @@ def measure(argv, cwd, environment, deadline, *, capture_version=False, record_e
         if capture_version:
             with stdout.open("rb") as stream:
                 observed["version_output"] = stream.read(2048).decode("utf-8", "replace").strip()
+            if not observed["version_output"]:
+                with stderr.open("rb") as stream:
+                    observed["version_output"] = stream.read(2048).decode("utf-8", "replace").strip()
         return observed
 
 

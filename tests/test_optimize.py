@@ -348,6 +348,19 @@ class LocalRunnerTests(unittest.TestCase):
         self.assertEqual(recovered_state["attempts"], failed_state["attempts"])
         self.assertEqual(evaluation.read_bytes(), original_evaluation)
 
+    def test_stderr_only_toolchain_version_is_admissible_evidence(self):
+        self.config["versions"]["rust"] = [
+            sys.executable, "-c", "import sys; print('tool version 1.2.3', file=sys.stderr)",
+        ]
+        self.assertEqual(self.cli("baseline")["status"], "passed")
+        result = self.cli("evaluate")
+        report = json.loads(Path(result["report_json"]).read_text())
+        rust = report["versions"]["rust"]
+        self.assertEqual(rust["version_output"], "tool version 1.2.3")
+        self.assertEqual(rust["stdout"]["size"], 0)
+        self.assertGreater(rust["stderr"]["size"], 0)
+        self.assertTrue(self.cli("evaluate")["reused_evaluation"])
+
     def test_changed_toolchain_version_refuses_cached_measurements(self):
         tool_version = self.root / "version.txt"
         tool_version.write_text("v1")
