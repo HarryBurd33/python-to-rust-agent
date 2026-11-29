@@ -65,6 +65,23 @@ class GateTests(unittest.TestCase):
 
 
 class InventoryTests(unittest.TestCase):
+    def test_case_variants_across_pages_count_as_one_repository(self):
+        fixture = PACKAGE / "fixtures" / "inventory.json"
+        data = json.loads(fixture.read_text())
+        first = data["pages"][0]
+        for repo in first["repositories"]:
+            repo["local_path"] = str(fixture.parent / repo["local_path"])
+        first["next_cursor"] = "page-two"
+        duplicate = dict(first["repositories"][0], repository="LOCAL-FIXTURE/Markdown")
+        data["pages"].append({"status": "ok", "cursor": "page-two", "repositories": [duplicate]})
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "manifest.json"
+            path.write_text(json.dumps(data))
+            result = optimize.manifest_inventory(path)
+        self.assertEqual(result["coverage"], "incomplete")
+        self.assertEqual(len(result["repositories"]), 2)
+        self.assertIn("duplicate repository: LOCAL-FIXTURE/Markdown", result["issues"])
+
     def test_fixture_contents(self):
         result = optimize.manifest_inventory(PACKAGE / "fixtures" / "inventory.json")
         self.assertEqual(result["coverage"], "complete")
