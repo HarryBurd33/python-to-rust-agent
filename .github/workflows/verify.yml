@@ -1,0 +1,72 @@
+name: Verify
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Verify current toolbox source bindings
+        shell: bash
+        run: |
+          python -B - <<'PYTHON'
+          import hashlib
+          import json
+          from pathlib import Path
+          import re
+          import subprocess
+
+          resources = json.loads(Path('toolbox/index.json').read_text(encoding='utf-8'))['resources']
+          tracked = set(subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0')) - {''}
+          assert {entry['location'] for entry in resources} == tracked
+          for entry in resources:
+              resource = Path(entry['location'])
+              assert resource.is_file() and not resource.is_symlink(), resource
+              if re.fullmatch(r'[a-f0-9]{64}', entry['version']):
+                  assert hashlib.sha256(resource.read_bytes()).hexdigest() == entry['version'], resource
+              for binding in entry['validation'].get('bindings', []):
+                  path = Path(binding['location'])
+                  assert hashlib.sha256(path.read_bytes()).hexdigest() == binding['sha256'], path
+          PYTHON
+      - run: python -B -m unittest discover -s tests -v
+      - name: Exercise the offline Python and Rust fixtures
+        shell: bash
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          rustc --version
+          python -B - <<'PYTHON'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          fixtures = [
+              ('correct', 'standard', '9d93c5c316346d205d48c9d3b189806c9f9f9aca3cdb2c31c0f7e19a8d44775b'),
+              ('wrong', 'standard', '9d93c5c316346d205d48c9d3b189806c9f9f9aca3cdb2c31c0f7e19a8d44775b'),
+              ('correct', 'changed', 'cbc14272540869a34293f8e5ea1bba997892cd30ca40463f120036a167856bf6'),
+          ]
+          for variant, workload, digest in fixtures:
+              target = Path(os.environ['RUNNER_TEMP']) / f'port-{variant}-{workload}'
+              result = json.loads(subprocess.check_output(
+                  [sys.executable, '-B', 'scripts/optimize.py', 'demo', '--runs', str(target),
+                   '--variant', variant, '--workload', workload, '--expect-contract', digest],
+                  timeout=120))
+              status = result['status']
+              allowed = {'failed correctness'} if variant == 'wrong' else {
+                  'inconclusive', 'insufficient benefit', 'recommended for review',
+              }
+              assert status in allowed and 'report_json' in result, result
+              print(variant, workload, status)
+          PYTHON
