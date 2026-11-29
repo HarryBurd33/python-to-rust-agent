@@ -3,6 +3,28 @@
   "project_id": "python-to-rust-agent",
   "resources": [
     {
+      "id": "portable-ci-workflow",
+      "purpose": "Run the offline package verification on pushes to main and pull requests",
+      "kind": "configuration",
+      "location": ".github/workflows/verify.yml",
+      "version": "e88b850c6a6ff0e1987dbe5473717a304e9a819f4ec3584a322e3deb81680b9b",
+      "input_contract": "Source checkout on the hosted runner",
+      "output_contract": "Offline test and integrity-check status",
+      "dependencies": [],
+      "status": "validated",
+      "validation": {
+        "method": "Local component verification; hosted execution is reported separately.",
+        "evidence": [
+          "VALIDATION.md"
+        ]
+      },
+      "used_by": [
+        "check-09"
+      ],
+      "replaces": null,
+      "reuse_decision": "Added a CI entry for the existing portable package checks."
+    },
+    {
       "id": "gitattributes",
       "purpose": "Keep the fixed demo contract hashes stable across Git checkouts",
       "kind": "configuration",
