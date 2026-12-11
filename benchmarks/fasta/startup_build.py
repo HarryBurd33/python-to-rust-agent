@@ -1,4 +1,4 @@
-"""Build a reversible diagnostic Rust copy and bind the retained small oracle."""
+"""Build a reversible diagnostic Rust copy and bind the retained many oracle."""
 import importlib.util
 import json
 import os
@@ -15,13 +15,19 @@ def load(path,name):
 
 
 def oracle(contract):
-    case=next((case for case in contract['cases'] if case['id']=='small'),None)
+    case=next((case for case in contract['cases'] if case['id']=='many'),None)
     expected=case['expect'] if case else None
     import hashlib
-    if (not expected or expected['exit_code']!=0 or expected['stderr']!='' or len(expected['stdout'].encode())!=49
+    arguments=['fasta','--input','{source}/data/many.fa','--output','report.json']
+    if (not expected
+        or case['candidate']!=['{build}/fasta']+arguments
+        or case['baseline']!=['{python}','{source}/research_tools.py']+arguments
+        or expected['exit_code']!=0
+        or expected['stderr']!=''
+        or len(expected['stdout'].encode())!=49
         or hashlib.sha256(expected['stdout'].encode()).hexdigest()!='869f8c885b1eb08346d38877be5e10df0790e12debcaa917e92cb82066abc05a'
-        or expected['effects']!=[['report.json','file',0o644,544,'586138dd0be4dc319e69c4668871c608116390d47c4c02ed22b7588d5e2c9361']]):
-        raise ValueError('Retained original small oracle identity mismatch')
+        or expected['effects']!=[['report.json','file',0o644,169180,'6e21c94617328fedb760115055203042df7763a6cc7858793ff3b53cf00feccf']]):
+        raise ValueError('Retained original many oracle identity mismatch')
     return expected
 
 
@@ -74,11 +80,11 @@ def build(root,production):
     original=(root/'candidate/main.rs').read_text();derived,changes=transform.transform(original)
     (directory/'original.rs').write_text(original);(directory/'main.rs').write_text(derived)
     (root/'startup-transform.json').write_text(json.dumps(changes,indent=2)+'\n')
-    fixture=root/'startup-fixture';fixture.mkdir(mode=0o700);private=fixture/'small.fa'
-    source=root/'source/data/small.fa'
-    if previous.sha(source)!=transform.FIXTURE_SHA256:raise RuntimeError('Frozen small input identity changed')
+    fixture=root/'startup-fixture';fixture.mkdir(mode=0o700);private=fixture/'many.fa'
+    source=root/'source/data/many.fa'
+    if previous.sha(source)!=transform.FIXTURE_SHA256 or source.stat().st_size!=transform.FIXTURE_SIZE:raise RuntimeError('Frozen many input identity changed')
     shutil.copyfile(source,private);private.chmod(0o600)
-    if previous.sha(private)!=transform.FIXTURE_SHA256 or private.stat().st_ino==source.stat().st_ino:raise RuntimeError('Private small fixture is not a distinct correct copy')
+    if previous.sha(private)!=transform.FIXTURE_SHA256 or private.stat().st_size!=transform.FIXTURE_SIZE or private.stat().st_ino==source.stat().st_ino:raise RuntimeError('Private many fixture is not a distinct correct copy')
     expected=oracle(json.loads((root/'contract.json').read_text()));(root/'startup-oracle.json').write_text(json.dumps(expected,indent=2)+'\n')
     proof=json.loads((root/'compiler-preflight.json').read_text());rust=Path(proof['selected_compiler'])
     if not proof['passed'] or not rust.is_absolute() or not rust.is_file() or not os.access(rust,os.X_OK):raise RuntimeError('Pinned Rust preflight missing')
@@ -87,10 +93,10 @@ def build(root,production):
     records,archive_identity=compile_diagnostic(root,directory,rust,environment,previous)
     elf=previous.elf_identity(records[-3]['stdout'],records[-2]['stdout'],records[-1]['stdout'])
     interpreter=Path(elf['interpreter']);elf.update(interpreter_realpath=str(interpreter.resolve()),interpreter_sha256=previous.sha(interpreter))
-    names=FILES+('startup-source/original.rs','startup-source/main.rs','startup-transform.json','startup-fixture/small.fa','startup-oracle.json','startup_marks.o','libstartup_marks.a','startup-fasta','startup-build.json','compiler-preflight.json','python-first-setup.json')
+    names=FILES+('startup-source/original.rs','startup-source/main.rs','startup-transform.json','startup-fixture/many.fa','startup-oracle.json','startup_marks.o','libstartup_marks.a','startup-fasta','startup-build.json','compiler-preflight.json','python-first-setup.json')
     files=dict(manifest['diagnostic_files']);files.update({name:previous.sha(root/name) for name in names})
     new=dict(manifest,diagnostic_files=files,startup_archive=archive_identity,startup_elf=elf,rust_compiler=str(rust),rust_compiler_sha256=previous.sha(rust),
-        original_contract_sha256=previous.sha(root/'contract.json'),oracle_case='small',fixture=str(private),
+        original_contract_sha256=previous.sha(root/'contract.json'),oracle_case='many',fixture=str(private),
         trace_schema={'v':1,'mark_fields':['wall_ns','user_sec','user_usec','system_sec','system_usec','minor_faults','major_faults','block_inputs','block_outputs','voluntary_switches','involuntary_switches']},
         previous_manifest_sha256=previous.sha(root/'python-first-setup.json'))
     (root/'startup-series-setup.json').write_text(json.dumps(new,indent=2)+'\n');return new

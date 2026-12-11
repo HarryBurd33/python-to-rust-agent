@@ -36,7 +36,7 @@ def schedule():
 
 
 def argv(root,row):
-    if row['role']=='probe':return [str(root/'startup-fasta'),'fasta','--input',str(root/'startup-fixture/small.fa'),'--output','report.json']
+    if row['role']=='probe':return [str(root/'startup-fasta'),'fasta','--input',str(root/'startup-fixture/many.fa'),'--output','report.json']
     if row['predecessor']==2:return [sys.executable,str(root/'python_startup.py')]
     return [str(root/'crossover-predecessor'),'sleeping',str((500,250000)[row['predecessor']])]
 

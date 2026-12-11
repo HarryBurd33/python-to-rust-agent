@@ -46,12 +46,17 @@ class StartupTests(unittest.TestCase):
         for index in range(6):self.assertEqual(derived.count('diagnostic_mark('+str(index)+');'),1)
         self.assertIn('fn main() -> ExitCode {\n    diagnostic_mark(0);\n    let args',derived)
         self.assertIn('diagnostic_mark(4);\n        let mut out',derived)
-        self.assertEqual(hashlib.sha256(frozen('source/data/small.fa')).hexdigest(),transform.FIXTURE_SHA256)
+        self.assertEqual(hashlib.sha256(frozen('source/data/many.fa')).hexdigest(),transform.FIXTURE_SHA256)
+        self.assertEqual(len(frozen('source/data/many.fa')),transform.FIXTURE_SIZE)
+        self.assertEqual(ORACLE['effects'][0][3],169180)
+        self.assertEqual(controls.argv(Path('/fixture'),dict(role='probe')),['/fixture/startup-fasta','fasta','--input','/fixture/startup-fixture/many.fa','--output','report.json'])
+        wrong=json.loads(frozen('contract.json'));next(case for case in wrong['cases'] if case['id']=='many')['candidate'][3]='{source}/data/small.fa'
+        with self.assertRaises(ValueError):build.oracle(wrong)
         with self.assertRaises(ValueError):transform.transform(source+'\n')
         duplicated=source+changes[1]['anchor']
         with patch.object(transform,'SOURCE_SHA256',hashlib.sha256(duplicated.encode()).hexdigest()):
             with self.assertRaisesRegex(ValueError,'exact-once'):transform.transform(duplicated)
-        bad=json.loads(frozen('contract.json'));next(case for case in bad['cases'] if case['id']=='small')['expect']['effects'][0][4]='0'*64
+        bad=json.loads(frozen('contract.json'));next(case for case in bad['cases'] if case['id']=='many')['expect']['effects'][0][4]='0'*64
         with self.assertRaises(ValueError):build.oracle(bad)
         helper=(HERE/'startup_marks.c').read_text();before=helper[:helper.index('int startup_emit')]
         self.assertNotIn('snprintf',before);self.assertNotIn('sched_get',before);self.assertNotIn('write(1',before)
@@ -92,7 +97,7 @@ class StartupTests(unittest.TestCase):
             trace={'v':1,'pid':101,'n':1,'c':3,'a':3,'m':[[account['fork_monotonic_ns']+10000+i*100000,0,100+i*50,0,0]+[i//2]*6 for i in range(6)]}
             text=ORACLE['stdout']+json.dumps(trace,separators=(',',':'))
             # A mocked physical report hash is used; no FASTA/report implementation runs here.
-            target=cwd/'report.json';target.write_bytes(b'R'*544);target.chmod(0o644)
+            target=cwd/'report.json';target.write_bytes(b'R'*169180);target.chmod(0o644)
             observed['effects']=ORACLE['effects']
         observed['version_output']=text;data=(text+'\n').encode();observed['stdout']={'size':len(data),'sha256':hashlib.sha256(data).hexdigest()}
         return observed

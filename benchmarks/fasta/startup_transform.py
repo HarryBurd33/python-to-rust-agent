@@ -2,7 +2,8 @@
 import hashlib
 
 SOURCE_SHA256='d228a75bab0a3737dac12fd93613bc323df0b66f82b78e2d8ebadf46ccffe371'
-FIXTURE_SHA256='f16532deff8dd2f81944021190ec602304021d22daa146124d02f73ba2204a80'
+FIXTURE_SHA256='63373e1d6e57db3f3097d6876ac5486c3aa533ad46840326a7e4db6ca23db5bb'
+FIXTURE_SIZE=4890
 PRELUDE='''unsafe extern "C" {
     fn startup_mark(index: i32) -> i32;
     fn startup_emit() -> i32;
